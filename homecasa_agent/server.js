@@ -235,7 +235,7 @@ app.get("/health", (req, res) => {
         agent: "homecasa-agent",
         service: "homecasa-agent",
         mode: "agent",
-        version: "1.3.0",
+        version: "1.5.5",
         haConfigured: !!config.haToken,
         ttsCacheSupported: true,
         timestamp: new Date().toISOString(),
@@ -256,6 +256,26 @@ app.get("/ha/states", authenticateAgent, async (req, res) => {
     }
     res.json(result.data);
 });
+// HA registries are WebSocket commands, not REST resources. Expose only
+// authenticated reads so cloud discovery never needs to guess TV identities.
+const { createRegistryReader } = require("./registry-read.cjs");
+const registryReader = createRegistryReader({
+    WebSocket: require("ws"),
+    haUrl: config.haUrl,
+    token: config.haToken,
+});
+for (const [endpoint, field] of [
+    ["/ha/config/entity_registry/list", "entities"],
+    ["/ha/config/device_registry/list", "devices"],
+]) {
+    app.get(endpoint, authenticateAgent, async (_req, res) => {
+        try {
+            res.json((await registryReader.read())[field]);
+        } catch {
+            res.status(503).json({ error: "Home Assistant registry is temporarily unavailable" });
+        }
+    });
+}
 // GET /ha/states/:entityId - Get specific entity state
 app.get("/ha/states/:entityId", authenticateAgent, async (req, res) => {
     const entityId = decodeURIComponent(req.params.entityId);

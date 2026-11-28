@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.5
+
+- Adds authenticated, read-only access to Home Assistant's entity and device registries through the Agent. This lets the matching cloud update identify a TV's separate Google Cast connection from its physical-device metadata, without requiring a manual playback test.
+- Discovery does not send playback, power, or remote-control commands. Registry reads use a bounded local WebSocket connection and a short shared cache.
+- The Agent's health response now reports the same version as the add-on.
+- Install this Agent update and republish the matching HomeCasa cloud app to enable automatic TV-to-Cast matching. This registry-only update does not require a Home Assistant Core restart.
+
 ## 1.5.2
 
 - The HomeCasa conversation integration now also installs a **HomeCasa speech-to-text** option. This lets the Voice puck understand **both English and Chinese under a single wake word** — just speak either language, no toggle. After updating, **restart Home Assistant once**, then in **Settings → Voice assistants** open your assistant and set **Speech-to-text** to **HomeCasa**. (This option uses the cloud, so it needs internet; Home Assistant's local faster-whisper stays available as the offline, single-language choice — you can switch between them to compare speed.)
