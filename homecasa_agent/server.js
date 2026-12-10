@@ -316,6 +316,32 @@ app.get("/ha/zha/device-ieee/:entityId", authenticateAgent, async (req, res) => 
     }
     res.json({ success: true, ieee, deviceName: device.name_by_user || device.name || entityId });
 });
+// GET /ha/broadlink-code - Read a learned Broadlink base64 code from HA storage (read-only)
+app.get("/ha/broadlink-code", authenticateAgent, async (req, res) => {
+    const device = typeof req.query.device === "string" ? req.query.device.trim() : "";
+    const command = typeof req.query.command === "string" ? req.query.command.trim() : "";
+    if (!device || !command) {
+        return res.status(400).json({ success: false, error: "device and command are required" });
+    }
+    const storageDirs = ["/homeassistant/.storage", "/config/.storage"];
+    for (const dir of storageDirs) {
+        try {
+            if (!fs.existsSync(dir)) continue;
+            const files = fs.readdirSync(dir).filter(f => /^broadlink_remote_.*_codes$/.test(f));
+            for (const file of files) {
+                try {
+                    const parsed = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
+                    const entry = parsed?.data?.[device]?.[command];
+                    const code = typeof entry === "string" ? entry : (Array.isArray(entry) && typeof entry[0] === "string" ? entry[0] : null);
+                    if (code) {
+                        return res.json({ success: true, code });
+                    }
+                } catch {}
+            }
+        } catch {}
+    }
+    res.status(404).json({ success: false, error: "Broadlink code not found" });
+});
 // POST /ha/call-service - Call a Home Assistant service
 app.post("/ha/call-service", authenticateAgent, async (req, res) => {
     const { domain, service, entity_id, data, service_data } = req.body;
